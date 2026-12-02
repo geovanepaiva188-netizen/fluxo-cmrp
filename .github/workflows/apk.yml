@@ -27,7 +27,7 @@ jobs:
           mkdir -p assets
           cp ../web/icone-maskable.png assets/icon-only.png
           cp ../web/icone-maskable.png assets/icon-foreground.png
-          convert -size 1024x1024 xc:'#ffffff' assets/icon-background.png
+          cp ../web/icone-maskable.png assets/icon-background.png
           npx @capacitor/assets generate --android || echo "icones padrao"
           npx cap sync android
       - name: Compilar APK
