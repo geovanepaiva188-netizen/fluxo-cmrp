@@ -11,12 +11,14 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  actions: write
 jobs:
   rodar:
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
+      - - {name: Agendar a proxima rodada, env: {GH_TOKEN: '${{ github.token }}'}, run: 'gh workflow run robo.yml --ref main || echo nao agendou'}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
