@@ -21,6 +21,7 @@ import traceback
 from datetime import datetime, timedelta, timezone
 from email import policy
 from email.header import decode_header, make_header
+from urllib.parse import unquote
 from email.utils import getaddresses, parseaddr, parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
@@ -104,8 +105,9 @@ def anexos(msg, estrutura=''):
     """Nomes dos anexos: do BODYSTRUCTURE (todos) e do começo da mensagem (os que couberam)."""
     nomes = []
     for n in NOME_ANEXO.findall(estrutura or ''):
+        m = re.match(r"^([\w-]+)'[^']*'(.*)$", n)  # RFC 2231: UTF-8''Aviso%20de%20Jo%C3%A3o.pdf
         try:
-            n = str(make_header(decode_header(n)))
+            n = unquote(m.group(2), encoding=m.group(1)) if m else str(make_header(decode_header(n)))
         except Exception:
             pass
         nomes.append(n)

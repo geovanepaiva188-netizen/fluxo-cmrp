@@ -229,7 +229,7 @@ def test_leitura_com_anexos_e_retroativo(monkeypatch):
            b"Message-ID: <x1@lw>\r\nDate: Thu, 05 Nov 2026 16:21:00 -0300\r\nMIME-Version: 1.0\r\n"
            b"Content-Type: multipart/mixed; boundary=b1\r\n\r\n--b1\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSegue.\r\n--b1\r\n"
            b"Content-Type: application/pdf; name=\"a.pdf\"\r\nContent-Disposition: attachment; filename=\"a.pdf\"\r\n\r\nJVBERi0x")  # cortado
-    estrutura = b'1 (UID 7 BODYSTRUCTURE (("text" "plain" NIL NIL NIL "7bit" 6 1)("application" "pdf" ("name" "a.pdf") NIL NIL "base64" 9 NIL ("attachment" ("filename" "a.pdf")))("application" "pdf" ("name" "=?utf-8?q?Folha_de_ponto_10-2026.pdf?=") NIL NIL "base64" 9 NIL ("attachment" ("filename" "=?utf-8?q?Folha_de_ponto_10-2026.pdf?=")))("image" "png" ("name" "logo.png") NIL NIL "base64" 9) "mixed") BODY[]<0> {300}'
+    estrutura = b'1 (UID 7 BODYSTRUCTURE (("text" "plain" NIL NIL NIL "7bit" 6 1)("application" "pdf" ("name" "a.pdf") NIL NIL "base64" 9 NIL ("attachment" ("filename" "a.pdf")))("application" "pdf" ("name" "=?utf-8?q?Folha_de_ponto_10-2026.pdf?=") NIL NIL "base64" 9 NIL ("attachment" ("filename" "=?utf-8?q?Folha_de_ponto_10-2026.pdf?=")))("image" "png" ("name" "logo.png") NIL NIL "base64" 9)("application" "pdf" NIL NIL NIL "base64" 9 NIL ("attachment" ("filename*" "UTF-8\x27\x27Aviso%20de%20Jo%C3%A3o.pdf"))) "mixed") BODY[]<0> {300}'
 
     class FakeIMAP:
         buscas = []
@@ -252,10 +252,26 @@ def test_leitura_com_anexos_e_retroativo(monkeypatch):
     normais = [x for x in msgs if not x.get('soDP')]
     retro = [x for x in msgs if x.get('soDP')]
     assert len(normais) == 2 and len(retro) == 2  # INBOX + enviados, nas duas leituras
-    assert normais[0]['mid'] == '<x1@lw>' and normais[0]['anexos'] == ['a.pdf', 'Folha de ponto 10-2026.pdf']
+    assert normais[0]['mid'] == '<x1@lw>' and normais[0]['anexos'] == ['a.pdf', 'Folha de ponto 10-2026.pdf', 'Aviso de João.pdf']
     assert 'retroativo' in novo['DP'] and novo['INBOX']['ultimoUid'] == 7
     assert any('SUBJECT "contracheque"' in b and b.startswith('SINCE') for b in FakeIMAP.buscas)
     # na rodada seguinte a busca retroativa não se repete
     FakeIMAP.buscas = []
     main.ler_conta({'imap': {}}, 'g@x', 's', novo)
     assert not any('SUBJECT' in b for b in FakeIMAP.buscas)
+
+
+def test_informativo_nao_entra_em_aguardando():
+    s = StoreMemoria()
+    m = Motor(CFG, OBRAS, s, GEO, CONTAS)
+    a = 'Retenção INSS'
+    m.processar(msg('in', 'mariana@cearamendes.com.br', ['geovane@cmrp-pb.com.br'], a,
+                    'Prezados, Para conhecimento, situação das empresas simples nacional. Duvidas sinalizar', '2026-11-17T16:09'))
+    (r,) = s.resps.values()
+    assert r['status'] == 'arquivado' and 'Informativo' in r['motivo']
+    assert not s.avisos  # não avisa
+    # pergunta de verdade continua pedindo resposta
+    m.processar(msg('in', 'mariana@cearamendes.com.br', ['geovane@cmrp-pb.com.br'], '157 - NF da OC 020/157',
+                    'Como será o pagamento???', '2026-11-19T15:48'))
+    r2 = [x for x in s.resps.values() if x['assunto'].startswith('157')][0]
+    assert r2['status'] == 'aguardando'

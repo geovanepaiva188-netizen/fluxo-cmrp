@@ -325,6 +325,9 @@ class Motor:
         self.remetentes = {e.lower() for e in resp.get('remetentes', [])}
         self.modo_resp = resp.get('modo', 'tudo')
         self.palavras_resp = resp.get('palavras', ['?', 'favor', 'solicito', 'pendente', 'precisamos', 'preciso', 'poderia', 'urgente'])
+        self.informativos = resp.get('informativos', ['para conhecimento', 'para ciencia', 'de conhecimento', 'conhecimento de todos',
+            'segue para conhecimento', 'apenas informativo', 'somente para informar', 'fica a par', 'ficam a par', 'comunico', 'comunicamos',
+            'informo que', 'informamos que', 'para registro', 'nao precisa responder', 'sem necessidade de resposta'])
         self.novos_aprovados = []
 
     # ----- utilidades
@@ -592,8 +595,17 @@ class Motor:
                 self.s.put_resp(r)
 
     # ----- "A responder"
+    def _eh_informativo(self, assunto, corpo_topo):
+        t = norm(limpar_assunto(assunto) + ' ' + (corpo_topo or ''))
+        if '?' in (corpo_topo or ''):
+            return False
+        if tem_palavra(t, [p for p in self.palavras_resp if p != '?']):
+            return False  # tem pedido claro
+        return bool(tem_palavra(t, self.informativos))
+
     def _responder_entrada(self, m, de, k):
         corpo_topo = topo(m['corpo']) or m['corpo']
+        informativo = self._eh_informativo(m['assunto'], corpo_topo)
         if self.modo_resp == 'pedidos' and not tem_palavra(norm(corpo_topo), self.palavras_resp) and '?' not in corpo_topo:
             return
         r_id = rid(self.conta['uid'], k, de)
@@ -611,9 +623,14 @@ class Motor:
             assunto = limpar_assunto(m['assunto'])
             r = {'id': r_id, 'dono': self.conta['uid'], 'chave': k, 'assunto': assunto, 'de': de,
                  'deNome': m['de'][1] or de.split('@')[0], 'recebidoEm': m['data'], 'ultimaMensagem': m['data'],
-                 'trecho': recado(m['corpo'], 280), 'status': 'aguardando', 'obra': detectar_obra(assunto, self.obras),
-                 'historico': [{'tipo': 'recebido', 'em': m['data']}]}
-            self.s.aviso(self.conta['uid'], f'{r["deNome"]} aguarda sua resposta', assunto, r_id)
+                 'trecho': recado(m['corpo'], 280), 'status': 'arquivado' if informativo else 'aguardando',
+                 'obra': detectar_obra(assunto, self.obras), 'historico': [{'tipo': 'recebido', 'em': m['data']}]}
+            if informativo:
+                r['motivo'] = 'Informativo (não pede resposta)'
+                r['resolvidoEm'] = m['data']
+                r['historico'].append({'tipo': 'arquivado', 'em': m['data']})
+            else:
+                self.s.aviso(self.conta['uid'], f'{r["deNome"]} aguarda sua resposta', assunto, r_id)
         else:
             return
         r['atualizadoEm'] = agora_iso()

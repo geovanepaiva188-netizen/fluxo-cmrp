@@ -89,7 +89,11 @@ service cloud.firestore {
     // ---------- contracheques, folhas de ponto e rescisões (sempre RH) ----------
     match /documentos/{d} {
       allow read: if podeVer(resource.data);
-      allow update: if admin() && soMuda(['obra', 'competencia', 'tipos', 'atualizadoEm']);
+      allow update: if (admin() && soMuda(['obra', 'competencia', 'tipos', 'atualizadoEm']))
+        // cada pessoa pode tirar (ou devolver) um e-mail só da PRÓPRIA lista
+        || (podeVer(resource.data) && soMuda(['ocultoPara'])
+            && request.resource.data.ocultoPara.toSet().difference(resource.data.get('ocultoPara', []).toSet()).hasOnly([uid()])
+            && resource.data.get('ocultoPara', []).toSet().difference(request.resource.data.ocultoPara.toSet()).hasOnly([uid()]));
       allow create: if false;
       allow delete: if admin();
     }

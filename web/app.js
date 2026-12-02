@@ -79,7 +79,7 @@ async function telaEntrada(modo) {
     <label class="f">Nome<input id="a-nome" autocomplete="name" required></label>
     <label class="f">E-mail de contato <span class="opt">(LocaWeb)</span><input id="a-email" type="email" autocomplete="email" placeholder="voce@cmrp-pb.com.br"></label>
     <label class="f">Obra principal <span class="opt">(opcional)</span><input id="a-obra" placeholder="162"></label>`;
-  $("app").innerHTML = `<div class="center"><div class="logo">FC</div>
+  $("app").innerHTML = `<div class="center"><img class="logo" src="icone.png" alt="Consórcio CMRP">
     <form class="auth" id="fa" novalidate><h1>${T[0]}</h1><p>${T[1]}</p>
       ${!S.user ? `<label class="f">Matrícula<input id="a-mat" autocomplete="username" autocapitalize="characters" required></label>
       <label class="f">Senha<input id="a-senha" type="password" autocomplete="${modo === "entrar" ? "current-password" : "new-password"}" required></label>` : ""}
@@ -123,7 +123,7 @@ function telaEspera() {
   const st = S.perfil?.status;
   const txt = st === "pendente" ? ["Aguardando liberação", "Seu pedido foi enviado. Assim que o administrador aprovar, o app abre aqui sozinho."]
     : st === "suspenso" ? ["Acesso suspenso", "Fale com o administrador do Fluxo CMRP."] : ["Acesso recusado", "Fale com o administrador do Fluxo CMRP."];
-  $("app").innerHTML = `<div class="center"><div class="logo">FC</div><div class="auth"><h1>${txt[0]}</h1><p>${txt[1]}</p>
+  $("app").innerHTML = `<div class="center"><img class="logo" src="icone.png" alt="Consórcio CMRP"><div class="auth"><h1>${txt[0]}</h1><p>${txt[1]}</p>
     <p class="hint">Matrícula: <b>${esc(S.perfil?.matricula)}</b></p><button class="btn" id="b-sair">Sair</button></div></div>`;
   $("b-sair").onclick = () => signOut(auth);
   S.unsub.push(onSnapshot(doc(db, "usuarios", S.user.uid), s => { if (s.exists() && s.data().status === "ativo") { S.perfil = s.data(); iniciarApp(); } }));
@@ -184,6 +184,8 @@ const IC = {
   mais: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   sino: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   busca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  olho: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M1 1l22 22"/>',
+  ver: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
   clipe: '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>'
 };
 const ico = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
@@ -193,7 +195,7 @@ function casca() {
   const abas = abasVisiveis();
   const ini = (S.perfil?.nome || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase();
   $("app").innerHTML = `<div class="shell">
-    <aside class="side"><div class="marca"><div class="logo">FC</div><div><b>Fluxo CMRP</b><span>${esc(S.perfil?.nome || "")}${isAdmin() ? " · admin" : ""}</span></div></div>
+    <aside class="side"><div class="marca"><img class="logo" src="icone.png" alt="CMRP"><div><b>Fluxo CMRP</b><span>${esc(S.perfil?.nome || "")}${isAdmin() ? " · admin" : ""}</span></div></div>
       ${abas.map(a => `<button class="it" data-tab="${a[0]}">${ico(a[0])}${a[1]}<span class="n" data-n="${a[0]}"></span></button>`).join("")}
       <div class="rot">Obras</div><div id="side-obras"></div><div class="rob" id="side-robo"></div></aside>
     <div class="area"><header class="top"><div class="top-l"><h1 class="t" id="titulo"></h1><span class="pill" id="robo-pill"></span></div>
@@ -232,7 +234,7 @@ const ABERTOS = ["pendente", "devolvido", "conferir"];
 function sideObras() {
   const el = $("side-obras"); if (!el) return;
   const cont = {}; S.procs.forEach(p => { if (ABERTOS.includes(p.status)) cont[p.obra] = (cont[p.obra] || 0) + 1; });
-  el.innerHTML = S.obras.filter(o => o.ativa !== false).map(o => `<button class="ob" data-ob="${esc(o.codigo)}" aria-pressed="${S.obraSel === o.codigo}"><i class="sdot ${scor(o.codigo)}"></i>${esc(obraNome(o.codigo))}<span class="k">${cont[o.codigo] || 0}</span></button>`).join("");
+  el.innerHTML = S.obras.filter(o => o.ativa !== false).map(o => `<button class="ob ${(cont[o.codigo] || 0) === 0 ? "zero" : ""}" data-ob="${esc(o.codigo)}" aria-pressed="${S.obraSel === o.codigo}"><i class="sdot ${scor(o.codigo)}"></i>${esc(obraNome(o.codigo))}<span class="k">${cont[o.codigo] || 0}</span></button>`).join("");
   el.querySelectorAll("[data-ob]").forEach(b => b.onclick = () => selObra(b.dataset.ob));
 }
 function selObra(c) {
@@ -258,7 +260,7 @@ function atualizarDados() {
   setN("responder", [...S.resps.values()].filter(x => x.status === "aguardando").length, false);
   setN("maquinas", [...S.eqs.values()].filter(e => e.status === "faltando").length, true);
   const ini = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
-  setN("docs", [...S.docs.values()].filter(d => (d.data || "") >= ini).length, false);
+  setN("docs", [...S.docs.values()].filter(d => (d.data || "") >= ini && !oculto(d)).length, false);
   badgeMais(); sideObras();
   if (["fila", "responder", "processos", "docs", "arquivo", "maquinas", "pagamentos"].includes(S.tab)) preencher();
 }
@@ -501,36 +503,59 @@ async function abrirPdf(id) {
 const TIPOS_DP = [["Contracheque", "Contracheques", "CC"], ["Ponto", "Folhas de ponto", "PT"], ["Rescisão", "Rescisões", "RS"]];
 const mesLabel = k => { if (!k) return "Sem data"; const d = new Date(k + "-15T12:00:00"); if (isNaN(d)) return k; const t = d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return t[0].toUpperCase() + t.slice(1); };
 const mesDoc = d => d.competencia || (d.data || "").slice(0, 7);
+const oculto = d => (d.ocultoPara || []).includes(S.user?.uid);
+async function ocultarDocs(ids, esconder) {
+  try {
+    for (let i = 0; i < ids.length; i += 400) {
+      const b = writeBatch(db);
+      ids.slice(i, i + 400).forEach(id => { const d = S.docs.get(id); if (!d) return; const set = new Set(d.ocultoPara || []); esconder ? set.add(S.user.uid) : set.delete(S.user.uid); b.update(doc(db, "documentos", id), { ocultoPara: [...set] }); });
+      await b.commit();
+    }
+    toast(esconder ? (ids.length > 1 ? `${ids.length} e-mails ocultados.` : "Ocultado.") + " Para ver de novo, toque em “Ocultos”." : "Voltou para a lista.");
+  } catch (e) { toast(erroMsg(e)); }
+}
 function vDocs() {
   if (!podeDocs()) return mostrar("fila");
+  S.dsel = null;
   $("main").innerHTML = `<div class="barra"><label class="busca">${ico("busca")}<input id="dq" type="search" placeholder="Buscar funcionário, obra, mês, anexo…" value="${esc(S.f.dq || "")}" aria-label="Buscar"></label>
-      <select id="dobra" style="max-width:240px">${opcoesObras(S.f.dobra)}</select></div>
-    <div class="chips" id="dtipos"></div><div class="list" id="dlist"></div>`;
+      <select id="dobra" style="max-width:240px">${opcoesObras(S.f.dobra)}</select><button class="btn" id="dsel">Selecionar</button></div>
+    <div class="chips" id="dtipos"></div><div class="selbar" id="selbar" hidden><span id="seln"></span><button class="btn sm" id="sel-todos">Marcar todos</button><button class="btn sm primary" id="sel-ok"></button><button class="btn sm" id="sel-x">Cancelar</button></div><div class="list" id="dlist"></div>`;
   $("dq").oninput = () => { S.f.dq = $("dq").value; pDocs(); };
   $("dobra").oninput = () => { S.f.dobra = $("dobra").value; pDocs(); };
+  $("dsel").onclick = () => { S.dsel = S.dsel ? null : new Set(); pDocs(); };
+  $("sel-x").onclick = () => { S.dsel = null; pDocs(); };
+  $("sel-todos").onclick = () => { document.querySelectorAll("#dlist [data-d]").forEach(el => S.dsel.add(el.dataset.d)); pDocs(); };
+  $("sel-ok").onclick = async () => { const ids = [...S.dsel]; if (!ids.length) return toast("Toque nos e-mails para marcar."); S.dsel = null; await ocultarDocs(ids, S.f.dt !== "__ocultos"); pDocs(); };
   pDocs();
 }
 function pDocs() {
   if (!$("dlist")) return;
-  const q = (S.f.dq || "").toLowerCase(), t = S.f.dt || "", o = S.f.dobra || "";
-  const todos = [...S.docs.values()].filter(d => !o || d.obra === o);
+  const q = (S.f.dq || "").toLowerCase(), t = S.f.dt || "", o = S.f.dobra || "", verOcultos = t === "__ocultos";
+  const naObra = [...S.docs.values()].filter(d => !o || d.obra === o), todos = naObra.filter(d => !oculto(d)), ocultos = naObra.filter(oculto);
   const cont = {}; todos.forEach(d => (d.tipos || []).forEach(x => cont[x] = (cont[x] || 0) + 1));
-  $("dtipos").innerHTML = [["", "Todos", "", todos.length], ...TIPOS_DP.map(x => [x[0], x[1], "", cont[x[0]] || 0])].map(([k, n, , c]) => `<button data-t="${esc(k)}" aria-pressed="${t === k}">${esc(n)} <span style="opacity:.7">${c}</span></button>`).join("");
-  $("dtipos").querySelectorAll("button").forEach(b => b.onclick = () => { S.f.dt = b.dataset.t; pDocs(); });
-  const L = todos.filter(d => (!t || (d.tipos || []).includes(t)) && (!q || [d.assunto, d.deNome, d.de, obraNome(d.obra), mesLabel(mesDoc(d)), (d.anexos || []).join(" "), d.trecho].join(" ").toLowerCase().includes(q)))
+  $("dtipos").innerHTML = [["", "Todos", todos.length], ...TIPOS_DP.map(x => [x[0], x[1], cont[x[0]] || 0]), ...(ocultos.length || verOcultos ? [["__ocultos", "Ocultos", ocultos.length]] : [])].map(([k, n, c]) => `<button data-t="${esc(k)}" aria-pressed="${t === k}">${k === "__ocultos" ? ico("olho") + " " : ""}${esc(n)} <span style="opacity:.7">${c}</span></button>`).join("");
+  $("dtipos").querySelectorAll("button").forEach(b => b.onclick = () => { S.f.dt = b.dataset.t; S.dsel = null; pDocs(); });
+  const sel = S.dsel; $("selbar").hidden = !sel; $("dsel").textContent = sel ? "Cancelar seleção" : "Selecionar";
+  if (sel) { $("seln").textContent = `${sel.size} marcado${sel.size === 1 ? "" : "s"}`; $("sel-ok").textContent = verOcultos ? "Mostrar de novo" : "Ocultar da minha lista"; }
+  const L = (verOcultos ? ocultos : todos).filter(d => (verOcultos || !t || (d.tipos || []).includes(t)) && (!q || [d.assunto, d.deNome, d.de, obraNome(d.obra), mesLabel(mesDoc(d)), (d.anexos || []).join(" "), d.trecho].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => (b.data || "").localeCompare(a.data || ""));
-  if (!L.length) { $("dlist").innerHTML = `<div class="empty">${S.docs.size ? "Nada com esses filtros." : "Os contracheques, folhas de ponto e rescisões que chegam do DP aparecem aqui. Na primeira vez o robô busca os dos últimos 4 meses (até 10 min)."}</div>`; return; }
+  if (!L.length) { $("dlist").innerHTML = `<div class="empty">${verOcultos ? "Nenhum e-mail oculto." : S.docs.size ? "Nada com esses filtros." : "Os contracheques, folhas de ponto e rescisões que chegam do DP aparecem aqui. Na primeira vez o robô busca os dos últimos 4 meses (até 10 min)."}</div>`; return; }
   const meses = [...new Set(L.map(mesDoc))].sort().reverse();
-  $("dlist").innerHTML = meses.map(m => { const D = L.filter(d => mesDoc(d) === m);
-    return `<section class="list"><div class="mes"><h2>${esc(mesLabel(m))}</h2><span class="hint">${D.length} e-mail${D.length > 1 ? "s" : ""}</span></div>${D.map(cartaoDoc).join("")}</section>`; }).join("");
-  $("dlist").querySelectorAll("[data-d]").forEach(b => b.onclick = () => abrirDoc(b.dataset.d));
+  $("dlist").innerHTML = (verOcultos ? `<p class="hint">Estes e-mails só estão escondidos da sua lista. Toque no olho para mostrar de novo.</p>` : "") + meses.map(m => { const D = L.filter(d => mesDoc(d) === m);
+    return `<section class="list"><div class="mes"><h2>${esc(mesLabel(m))}</h2><span class="hint">${D.length} e-mail${D.length > 1 ? "s" : ""}</span></div>${D.map(d => cartaoDoc(d, verOcultos)).join("")}</section>`; }).join("");
+  $("dlist").querySelectorAll("[data-d]").forEach(el => {
+    const abrirOuMarcar = () => { if (S.dsel) { S.dsel.has(el.dataset.d) ? S.dsel.delete(el.dataset.d) : S.dsel.add(el.dataset.d); pDocs(); } else abrirDoc(el.dataset.d); };
+    el.onclick = e => { if (e.target.closest("[data-oc]")) return; abrirOuMarcar(); };
+    el.onkeydown = e => { if (e.key === "Enter" && e.target === el) abrirOuMarcar(); };
+  });
+  $("dlist").querySelectorAll("[data-oc]").forEach(b => b.onclick = () => ocultarDocs([b.dataset.oc], !verOcultos));
 }
-function cartaoDoc(d) {
-  const t = (d.tipos || [])[0] || "Contracheque", sig = (TIPOS_DP.find(x => x[0] === t) || TIPOS_DP[0])[2], ax = d.anexos || [];
-  return `<button class="doc" data-d="${esc(d.id)}"><span class="ico t-${esc(t)}">${sig}</span>
+function cartaoDoc(d, verOcultos) {
+  const t = (d.tipos || [])[0] || "Contracheque", sig = (TIPOS_DP.find(x => x[0] === t) || TIPOS_DP[0])[2], ax = d.anexos || [], marcado = S.dsel?.has(d.id);
+  return `<div class="doc ${S.dsel ? "selecionando" : ""} ${marcado ? "marcado" : ""}" role="button" tabindex="0" data-d="${esc(d.id)}"><span class="ico t-${esc(t)}">${S.dsel ? (marcado ? "✓" : "") : sig}</span>
     <div style="min-width:0"><h3>${esc(curto(d.assunto, d.obra))}</h3><div class="meta">${obraTag(d.obra)}${esc((d.tipos || []).join(" + "))} · ${esc(d.pasta === "sent" ? "você enviou" : d.deNome || d.de)}</div></div>
-    <span class="quando">${esc(fmtS(d.data))}</span>
-    ${ax.length ? `<div class="anx">${ax.slice(0, 4).map(a => `<span title="${esc(a)}">${ico("clipe")}${esc(a)}</span>`).join("")}${ax.length > 4 ? `<span>+${ax.length - 4}</span>` : ""}</div>` : ""}</button>`;
+    <div class="lado"><span class="quando">${esc(fmtS(d.data))}</span>${S.dsel ? "" : `<button class="olho" data-oc="${esc(d.id)}" aria-label="${verOcultos ? "Mostrar de novo" : "Ocultar da minha lista"}" title="${verOcultos ? "Mostrar de novo" : "Ocultar da minha lista"}">${ico(verOcultos ? "ver" : "olho")}</button>`}</div>
+    ${ax.length ? `<div class="anx">${ax.slice(0, 4).map(a => `<span title="${esc(a)}">${ico("clipe")}${esc(a)}</span>`).join("")}${ax.length > 4 ? `<span>+${ax.length - 4}</span>` : ""}</div>` : ""}</div>`;
 }
 function abrirDoc(id) {
   const d = S.docs.get(id); if (!d) return;
@@ -540,9 +565,10 @@ function abrirDoc(id) {
     ${d.trecho ? `<blockquote class="quote">“${esc(d.trecho)}”</blockquote>` : ""}
     ${(d.anexos || []).length ? `<div><p class="hint" style="margin-bottom:6px">Anexos (${d.anexos.length})</p><div class="anx" style="display:flex;flex-wrap:wrap;gap:6px">${d.anexos.map(a => `<span>${ico("clipe")}${esc(a)}</span>`).join("")}</div></div>` : ""}
     <p class="hint">Os arquivos continuam no seu e-mail LocaWeb. Copie o assunto e cole na busca do webmail para abrir o e-mail.</p>
-    <div class="row"><button class="btn primary" id="d-cp">Copiar assunto</button><button class="btn" id="d-x">Fechar</button></div>
+    <div class="row"><button class="btn primary" id="d-cp">Copiar assunto</button><button class="btn" id="d-oc">${oculto(d) ? "Mostrar de novo na lista" : "Ocultar da minha lista"}</button><button class="btn" id="d-x">Fechar</button></div>
     ${isAdmin() ? `<details><summary class="hint" style="cursor:pointer">Corrigir (administrador)</summary><div class="row" style="margin-top:8px"><select id="d-obra" style="max-width:240px">${opcoesObras(d.obra, "Escolha a obra")}</select><input id="d-mes" type="month" value="${esc(d.competencia || "")}" style="max-width:170px"><button class="btn sm" id="d-sv">Salvar</button></div></details>` : ""}`, B => {
     B.querySelector("#d-x").onclick = fechar;
+    B.querySelector("#d-oc").onclick = async () => { fechar(); await ocultarDocs([id], !oculto(d)); };
     B.querySelector("#d-cp").onclick = async () => { try { await navigator.clipboard.writeText(d.assunto); toast("Assunto copiado"); } catch (e) { toast("Não deu para copiar. Selecione o título e copie."); } };
     B.querySelector("#d-sv") && (B.querySelector("#d-sv").onclick = async () => { try { await updateDoc(doc(db, "documentos", id), { obra: B.querySelector("#d-obra").value || d.obra, competencia: B.querySelector("#d-mes").value || null, atualizadoEm: agoraIso() }); registrar("Contracheque corrigido", id, d.assunto); toast("Salvo"); fechar(); } catch (e) { toast(erroMsg(e)); } });
   });
@@ -797,8 +823,9 @@ function ajResponder() {
     <label class="check"><input type="radio" name="modo" value="tudo"${r.modo !== "pedidos" ? " checked" : ""}> Entra tudo (você arquiva o que não precisa de resposta)</label>
     <label class="check"><input type="radio" name="modo" value="pedidos"${r.modo === "pedidos" ? " checked" : ""}> Só o que parece pedido (pergunta ou palavras abaixo)</label>
     <label class="f">Palavras de pedido <span class="opt">(uma por linha)</span><textarea id="r-pal" rows="5">${esc((r.palavras || []).join("\n"))}</textarea></label>
+    <label class="f">Avisos que NÃO pedem resposta <span class="opt">(uma por linha — vão direto para “Sem resposta necessária”)</span><textarea id="r-inf" rows="5">${esc((r.informativos || []).join("\n"))}</textarea></label>
     <div class="row"><button class="btn primary">Salvar</button></div></form>`;
-  $("fr2").onsubmit = async e => { e.preventDefault(); const d = { responder: { remetentes: linhas($("r-rem").value).map(x => x.toLowerCase()), modo: $("fr2").querySelector("input[name=modo]:checked").value, palavras: linhas($("r-pal").value) } };
+  $("fr2").onsubmit = async e => { e.preventDefault(); const d = { responder: { remetentes: linhas($("r-rem").value).map(x => x.toLowerCase()), modo: $("fr2").querySelector("input[name=modo]:checked").value, palavras: linhas($("r-pal").value), informativos: linhas($("r-inf").value).map(x => x.toLowerCase()) } };
     try { await updateDoc(doc(db, "config", "geral"), d); registrar("A responder alterado", "config/geral", d.responder.remetentes.join(", ")); toast("Salvo"); } catch (err) { toast(erroMsg(err)); } };
 }
 const DP_PADRAO = { remetentes: ["dp@cearamendes.com.br", "rh@cearamendes.com.br"], diasIniciais: 120, tipos: [
