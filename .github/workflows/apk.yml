@@ -24,8 +24,11 @@ jobs:
           sed -i "s#PROJETO#${PROJETO}#g" capacitor.config.json www/index.html
           npm install --silent
           npx cap add android
-          mkdir -p assets && cp ../web/icone-maskable.png assets/icon-only.png && cp ../web/icone-maskable.png assets/icon-foreground.png
-          npx @capacitor/assets generate --android --iconBackgroundColor '#ffffff' || echo "ícones padrão"
+          mkdir -p assets
+          cp ../web/icone-maskable.png assets/icon-only.png
+          cp ../web/icone-maskable.png assets/icon-foreground.png
+          convert -size 1024x1024 xc:'#ffffff' assets/icon-background.png
+          npx @capacitor/assets generate --android || echo "icones padrao"
           npx cap sync android
       - name: Compilar APK
         working-directory: android-app/android
